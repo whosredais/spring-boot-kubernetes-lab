@@ -137,3 +137,18 @@ Le cluster n'a qu'un nœud. Plusieurs réplicas protègent contre certains incid
 Le profil est arrêté après les vérifications pour libérer sa mémoire. `Start` ou `Open` le reprend en conservant le Deployment et son Service. Aucun contexte kubectl global n'est remplacé. Les kubeconfigs, clés et certificats privés restent exclus du dépôt et du ZIP.
 
 Sources : [projet PetClinic REST](https://github.com/spring-petclinic/spring-petclinic-rest), [images et versions Docker Hub](https://hub.docker.com/r/springcommunity/spring-petclinic-rest/tags), [probes Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/), [Deployments et rollback](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/).
+
+## Résultats vérifiés le 12 décembre 2026
+
+| Étape | Observation |
+| --- | --- |
+| Images Docker | Deux images AMD64, API et probes HTTP 200/UP vérifiées localement |
+| Déploiement initial | Deux réplicas prêts de PetClinic REST 3.4.3 |
+| Scaling | 2 → 5 → 2 Pods prêts, Service conservé |
+| Rolling update | Passage réel à 4.0.2, 442 requêtes internes réussies, aucune erreur observée |
+| Mauvaise image | ErrImagePull/ImagePullBackOff et ProgressDeadlineExceeded constatés ; deux copies v2 saines conservées |
+| Échec et rollback | 230 requêtes internes réussies, aucune erreur observée pendant cette séquence |
+| Retour arrière | Version 4.0.2 et API HTTP 200 vérifiées après rollout undo |
+| État final | Deux réplicas v2 et Service NodePort ; profil arrêté après validation pour libérer la RAM |
+
+Voir [LAB-RESULTATS.json](LAB-RESULTATS.json) et le dossier `preuves/` de ce dépôt pour les résultats principaux. Le ZIP fourni contient tous les snapshots, les événements et les logs détaillés.

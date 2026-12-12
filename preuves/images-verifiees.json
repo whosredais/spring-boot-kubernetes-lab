@@ -1,0 +1,102 @@
+{
+  "v1": {
+    "image": "springcommunity/spring-petclinic-rest:3.4.3@sha256:53c4d1b5422501e7d5bc59bcf29ad0ecd951ecbc377063c1214c6b3f107440e8",
+    "architecture": "amd64",
+    "repoDigests": [
+      "springcommunity/spring-petclinic-rest@sha256:53c4d1b5422501e7d5bc59bcf29ad0ecd951ecbc377063c1214c6b3f107440e8"
+    ],
+    "exposedPorts": null,
+    "portOverride": 8080,
+    "checks": {
+      "/petclinic/api/owners": {
+        "status": 200,
+        "items": 10
+      },
+      "/petclinic/api/vets": {
+        "status": 200,
+        "items": 6
+      },
+      "/petclinic/actuator/health/liveness": {
+        "status": 200,
+        "body": {
+          "status": "UP"
+        }
+      },
+      "/petclinic/actuator/health/readiness": {
+        "status": 200,
+        "body": {
+          "status": "UP"
+        }
+      },
+      "/petclinic/actuator/info": {
+        "status": 200,
+        "body": {
+          "build": {
+            "encoding": {
+              "reporting": "UTF-8",
+              "source": "UTF-8"
+            },
+            "version": "3.4.3",
+            "java": {
+              "release": "17"
+            },
+            "artifact": "spring-petclinic-rest",
+            "name": "spring-petclinic-rest",
+            "time": "2026-01-01T14:46:32.673Z",
+            "group": "org.springframework.samples"
+          }
+        }
+      }
+    }
+  },
+  "v2": {
+    "image": "springcommunity/spring-petclinic-rest:4.0.2@sha256:fdd3213074d50a163ef2d957289443af1d02a04c798555ccb4ff687a69e4ee96",
+    "architecture": "amd64",
+    "repoDigests": [
+      "springcommunity/spring-petclinic-rest@sha256:fdd3213074d50a163ef2d957289443af1d02a04c798555ccb4ff687a69e4ee96"
+    ],
+    "exposedPorts": null,
+    "portOverride": 8080,
+    "checks": {
+      "/petclinic/api/owners": {
+        "status": 200,
+        "items": 10
+      },
+      "/petclinic/api/vets": {
+        "status": 200,
+        "items": 6
+      },
+      "/petclinic/actuator/health/liveness": {
+        "status": 200,
+        "body": {
+          "status": "UP"
+        }
+      },
+      "/petclinic/actuator/health/readiness": {
+        "status": 200,
+        "body": {
+          "status": "UP"
+        }
+      },
+      "/petclinic/actuator/info": {
+        "status": 200,
+        "body": {
+          "build": {
+            "encoding": {
+              "reporting": "UTF-8",
+              "source": "UTF-8"
+            },
+            "version": "4.0.2",
+            "java": {
+              "release": "17"
+            },
+            "artifact": "spring-petclinic-rest",
+            "name": "spring-petclinic-rest",
+            "time": "2026-12-02T22:31:47.696Z",
+            "group": "org.springframework.samples"
+          }
+        }
+      }
+    }
+  }
+}

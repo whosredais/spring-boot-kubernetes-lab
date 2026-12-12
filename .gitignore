@@ -1,0 +1,6 @@
+.local/
+__pycache__/
+kubeconfig*
+.minikube/
+*.zip
+preuves-rejeu/

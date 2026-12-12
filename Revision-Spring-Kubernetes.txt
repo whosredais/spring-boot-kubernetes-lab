@@ -1,0 +1,86 @@
+SPRING BOOT SUR KUBERNETES — RÉVISION
+
+1. Quelle chaîne avons-nous testée ?
+Images Spring Boot présentes dans un registre public → test Docker local → Deployment → Service → scaling 2/5/2 → rolling update → version introuvable → diagnostic → rollback.
+
+2. Quelles images ?
+Spring PetClinic REST 3.4.3 et 4.0.2, publiées par springcommunity sur Docker Hub. Les digests sont épinglés. Ce sont deux versions de la même application, pas un remplacement de Spring Boot par Nginx. Aucun push personnel n'est nécessaire quand le lab utilise directement des images publiques existantes.
+
+3. Pourquoi vérifier l'architecture ?
+Une image ARM64 ne convient pas directement à un nœud AMD64. Il faut une image adaptée ou une prise en charge explicite de l'émulation. Les versions retenues sont AMD64.
+
+4. EXPOSE est-il obligatoire pour écouter ?
+Non. C'est une métadonnée Docker. L'application doit réellement écouter sur le port configuré. Ici SERVER_PORT=8080 remplace le port d'origine 9966. Le Service redirige 80 vers 8080.
+
+5. Deployment ou Pod ?
+Le Deployment gère des ReplicaSets qui maintiennent les Pods. Il pilote les mises à jour du template et conserve l'historique. Un Pod autonome n'offre pas ce contrôleur de remplacement.
+
+6. Quel lien entre les labels ?
+Le selector du Deployment correspond aux labels du template. Le selector du Service choisit les Pods app=spring-boot-app. Le namespace isole les noms et les manipulations du lab.
+
+7. Quels ports retenir ?
+containerPort : port documenté dans le Pod.
+Service port : port de l'adresse stable du Service.
+targetPort : port des conteneurs destinataires.
+nodePort : port exposé sur les nœuds pour un Service NodePort.
+Ici : Service 80 → conteneur 8080 ; NodePort fixé explicitement à 30080.
+
+8. Pourquoi pas forcément une IP publique avec LoadBalancer ?
+Le type demande un équilibreur fourni par l'environnement. Un cluster local n'en fournit pas systématiquement. Sous Windows avec le driver Docker, l'IP interne du nœud peut ne pas être directement routable. Un port-forward local est pratique pour consulter l'API.
+
+9. Quelles commandes de base ?
+kubectl apply -f deployment.yaml -f service.yaml
+kubectl get pods,deployments,services
+kubectl logs -l app=spring-boot-app
+kubectl describe pod NOM
+kubectl get events --field-selector type=Warning
+Dans le lab, préciser --context codex-spring-k8s et -n spring-boot-lab pour cibler le bon environnement.
+
+10. Le scaling est-il instantané ?
+Non. La consigne change rapidement, mais les nouveaux Pods doivent être planifiés, télécharger leur image et démarrer. On attend rollout status et Ready. Réappliquer un YAML comportant replicas: 2 rétablit cette consigne après un scale manuel.
+
+11. Pourquoi une startupProbe ?
+Elle laisse à l'application le temps de démarrer. Tant qu'elle ne réussit pas, les contrôles liveness et readiness ne s'exécutent pas. Elle évite des redémarrages prématurés d'une JVM lente à démarrer.
+
+12. Readiness et liveness ?
+Readiness : le Pod peut-il recevoir du trafic ? Un échec le retire des endpoints prêts du Service, sans redémarrer automatiquement le conteneur.
+Liveness : le conteneur fonctionne-t-il encore ? Des échecs répétés conduisent le kubelet à le redémarrer.
+Actuator expose ici des groupes de santé séparés, activés explicitement par configuration.
+
+13. Quels paramètres de rolling update ?
+maxUnavailable: 0 garde le nombre disponible demandé pendant le remplacement normal.
+maxSurge: 1 autorise un Pod supplémentaire.
+minReadySeconds: 2 impose une courte disponibilité stable avant de considérer une nouvelle copie disponible.
+Les ressources du cluster, la qualité des probes et le comportement de l'application restent déterminants.
+
+14. Comment mesurer le trafic pendant une mise à jour ?
+Depuis un Pod de contrôle vers le DNS stable du Service. Un port-forward s'attache à un seul Pod et peut se couper lors de son remplacement ; il ne convient pas comme unique test de continuité du Service.
+
+15. Image inexistante ou processus qui plante ?
+Image inexistante : ErrImagePull puis ImagePullBackOff, avec un conteneur qui ne démarre pas.
+Processus qui plante à répétition : CrashLoopBackOff, avec des logs applicatifs éventuellement disponibles, dont logs --previous.
+Dans le premier cas, utiliser surtout describe et les événements.
+
+16. Qu'est-ce que ProgressDeadlineExceeded ?
+Le Deployment n'a pas progressé dans le délai configuré. Ce constat est différent d'un simple timeout du client kubectl. Kubernetes signale l'échec ; il ne réalise pas automatiquement un rollback pour cette seule raison.
+
+17. Comment revenir à une version fonctionnelle ?
+kubectl rollout undo deployment/spring-boot-deployment
+kubectl rollout status deployment/spring-boot-deployment
+kubectl rollout history deployment/spring-boot-deployment
+On peut choisir --to-revision=N. Le lab vérifie la version réelle avec actuator/info après le retour à v2.
+
+18. Le rollback remet-il tout à zéro ?
+Non. Il restaure le template des Pods à partir d'une révision. Il ne restaure pas les données, le schéma de base, tous les objets du cluster ni tous les paramètres du Deployment. Le délai de progression réduit pour le test est rétabli explicitement par le script.
+
+19. Plusieurs Pods PetClinic ont-ils une base commune ?
+Pas dans ce lab : chaque Pod a sa propre base H2 en mémoire, initialisée avec les mêmes données d'exemple. Les contrôles sont en lecture seule. Une vraie application répliquée doit utiliser une persistance partagée adaptée et gérer les sessions.
+
+20. Deux réplicas garantissent-ils la haute disponibilité ?
+Pas face à la panne du nœud unique. Le lab démontre la réplication et la conservation des anciennes copies saines pendant un mauvais déploiement, sans démontrer une haute disponibilité multi-nœuds. Des requêtes HTTP réussies ne constituent pas une garantie absolue de disponibilité.
+
+21. Les événements sont-ils permanents ?
+Non. Ils sont temporaires ; le lab les exporte en JSON. Une conservation durable demande un collecteur ou une solution de journalisation appropriée. Prometheus/Grafana seuls ne conservent pas automatiquement tous les événements Kubernetes.
+
+22. Comment terminer proprement ?
+Arrêter uniquement le profil codex-spring-k8s pour libérer sa RAM. Les objets sont conservés pour la prochaine ouverture. Le nettoyage du namespace du lab est distinct de l'arrêt du profil. Ne pas partager kubeconfig, tokens ni clés privées.

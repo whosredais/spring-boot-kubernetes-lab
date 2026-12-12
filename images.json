@@ -1,0 +1,6 @@
+{
+  "v1": "springcommunity/spring-petclinic-rest:3.4.3@sha256:53c4d1b5422501e7d5bc59bcf29ad0ecd951ecbc377063c1214c6b3f107440e8",
+  "v2": "springcommunity/spring-petclinic-rest:4.0.2@sha256:fdd3213074d50a163ef2d957289443af1d02a04c798555ccb4ff687a69e4ee96",
+  "registry": "Docker Hub public",
+  "publication": "Images existantes utilisees directement ; aucune nouvelle publication requise."
+}
